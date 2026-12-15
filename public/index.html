@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1b1626; --panel:#261f35; --line:#3a3150; --text:#f1ecf8; --muted:#a59bbb; --accent:#ffc857;
+  --t1:#8a93a6; --t2:#5fb37c; --t3:#4f9be0; --t4:#a56be0; --t5:#f08a3c; --t6:#e0457b; --tS:#ffd84d;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header{padding:36px 24px 20px;max-width:1280px;margin:0 auto}
+h1{font:800 clamp(2rem,5vw,3.4rem)/1 Fraunces,Georgia,serif;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0}
+
+.bar{position:sticky;top:0;z-index:5;background:rgba(27,22,38,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1280px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{flex:1 1 240px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.search::placeholder{color:var(--muted)}
+.tiers{display:flex;gap:6px;flex-wrap:wrap}
+.tier{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:7px}
+.tier i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted));display:block}
+.tier[aria-pressed=true]{color:var(--text);border-color:var(--c,var(--accent));background:#322842}
+.count{margin-left:auto;color:var(--muted);font-size:13px}
+.gear{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 11px;cursor:pointer;color:var(--muted)}
+
+main{max-width:1280px;margin:0 auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:20px}
+.card{background:none;border:0;padding:0;text-align:left;cursor:pointer;display:block}
+.frame{aspect-ratio:700/900;border-radius:12px;overflow:hidden;background:var(--panel);border:2px solid var(--c,var(--line));position:relative;transition:transform .15s}
+.card:hover .frame{transform:translateY(-4px)}
+.frame img{width:100%;height:100%;object-fit:cover;display:block}
+.frame img.loading{opacity:0}
+.meta{padding:8px 2px 0}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.series{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;top:8px;left:8px;background:var(--c);color:#111;font-weight:700;font-size:12px;padding:2px 8px;border-radius:999px}
+
+.status{text-align:center;color:var(--muted);padding:40px 0}
+.err{max-width:620px;margin:40px auto;background:var(--panel);border:1px solid var(--t6);border-radius:12px;padding:20px}
+.err h2{margin:0 0 8px;font-size:18px}
+.err code{background:#150f1f;padding:2px 6px;border-radius:5px;font-size:13px}
+.more{display:block;margin:28px auto 0;background:var(--accent);color:#1b1626;border:0;border-radius:10px;padding:11px 26px;font-weight:600;cursor:pointer}
+.more:disabled{opacity:.5;cursor:default}
+
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:0;max-width:min(860px,94vw);width:100%}
+dialog::backdrop{background:rgba(8,5,14,.75)}
+.dlg{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:24px;padding:24px}
+.dlg img{width:100%;border-radius:12px;display:block;border:2px solid var(--c)}
+.dlg h2{font:800 1.8rem/1.1 Fraunces,Georgia,serif;margin:0 0 6px}
+.kv{color:var(--muted);margin:2px 0}
+.kv b{color:var(--text);font-weight:500}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{background:#322842;border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer;text-decoration:none;color:var(--text);font-size:14px}
+.x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:26px;cursor:pointer;color:var(--muted)}
+@media(max-width:640px){.dlg{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr);gap:14px}}
+@media(prefers-reduced-motion:reduce){.frame{transition:none}}
+
+.settings{max-width:420px}
+.settings form{padding:22px;display:grid;gap:10px}
+.settings input{background:#150f1f;border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+.settings label{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Card Gallery</h1>
+  <p class="sub">Browse the full catalogue by name, series, and tier.</p>
+</header>
+
+<div class="bar"><div class="bar-in">
+  <input class="search" id="search" type="search" placeholder="Search cards by name" aria-label="Search cards">
+  <div class="tiers" id="tiers" role="group" aria-label="Filter by tier"></div>
+  <span class="count" id="count"></span>
+  <button class="gear" id="gear" aria-label="API settings" title="API settings">Settings</button>
+</div></div>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <div id="state"></div>
+  <button class="more" id="more" hidden>Load more</button>
+</main>
+
+<dialog id="dlg"><button class="x" id="dx" aria-label="Close">&times;</button><div class="dlg" id="dbody"></div></dialog>
+
+<dialog class="settings" id="sdlg">
+  <form method="dialog" id="sform">
+    <label for="base">Your backend endpoint (returns <code>{ total, cards: [...] }</code>)</label>
+    <input id="base" placeholder="/api/shoob-cards">
+    <div class="actions"><button class="btn" value="save">Save and reload</button><button class="btn" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<script>
+const DEFAULT_API = "/api/shoob-cards";
+const IMG = (id, size) => `https://api.shoob.gg/site/api/cardr/${id}?size=${size}`;
+const ORIG = id => `https://api.shoob.gg/site/api/card/${id}?original=true`;
+const TIERS = ["all","1","2","3","4","5","6","S"];
+const COLORS = {1:"var(--t1)",2:"var(--t2)",3:"var(--t3)",4:"var(--t4)",5:"var(--t5)",6:"var(--t6)",S:"var(--tS)"};
+
+const $ = id => document.getElementById(id);
+let api = DEFAULT_API;
+try { api = localStorage.getItem("cardsApi") || DEFAULT_API; } catch(e){}
+
+const st = { page:1, tier:"all", search:"", total:0, loaded:0, busy:false, done:false, seq:0 };
+
+// tier buttons
+TIERS.forEach(t => {
+  const b = document.createElement("button");
+  b.className = "tier"; b.type = "button";
+  b.setAttribute("aria-pressed", t === "all");
+  if (t !== "all") b.style.setProperty("--c", COLORS[t]);
+  b.innerHTML = (t === "all" ? "" : "<i></i>") + (t === "all" ? "All" : "Tier " + t);
+  b.onclick = () => { st.tier = t; [...$("tiers").children].forEach(x => x.setAttribute("aria-pressed", x === b)); reset(); };
+  $("tiers").appendChild(b);
+});
+
+let timer;
+$("search").addEventListener("input", e => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { st.search = e.target.value.trim(); reset(); }, 350);
+});
+
+function reset(){
+  st.page = 1; st.loaded = 0; st.total = 0; st.done = false; st.seq++;
+  $("grid").innerHTML = ""; $("state").innerHTML = ""; $("count").textContent = ""; $("more").hidden = true;
+  load();
+}
+
+async function load(){
+  if (st.busy || st.done) return;
+  st.busy = true;
+  const seq = st.seq;
+  $("state").innerHTML = '<div class="status">Loading cards…</div>';
+  $("more").disabled = true;
+  try {
+    const q = new URLSearchParams({ page: st.page, search: st.search });
+    if (st.tier !== "all") q.set("tier", st.tier);
+    const r = await fetch(api + (api.includes("?") ? "&" : "?") + q);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    if (seq !== st.seq) return;
+    const cards = data.cards || [];
+    st.total = data.total ?? cards.length;
+    cards.forEach(addCard);
+    st.loaded += cards.length;
+    st.page++;
+    st.done = !cards.length || st.loaded >= st.total;
+    $("count").textContent = st.total.toLocaleString() + " cards";
+    $("state").innerHTML = st.loaded ? "" : '<div class="status">No cards match that search.</div>';
+    $("more").hidden = st.done;
+  } catch (e) {
+    if (seq !== st.seq) return;
+    $("state").innerHTML = `<div class="err"><h2>Couldn’t load the catalogue</h2>
+      <p>The page asked <code>${esc(api)}</code> and got: ${esc(e.message)}.</p>
+      <p>The card list comes from your own backend. Check that it’s running, then use Settings to set its address.</p></div>`;
+  } finally {
+    if (seq === st.seq) { st.busy = false; $("more").disabled = false; }
+  }
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function addCard(c){
+  const b = document.createElement("button");
+  b.className = "card";
+  const src = c.image || IMG(c.id, 400);
+  b.innerHTML = `<div class="frame" style="--c:${COLORS[c.tier]||"var(--line)"}">
+      <span class="badge">T${esc(c.tier)}</span>
+      <img class="loading" loading="lazy" alt="${esc(c.name)}" src="${esc(src)}"></div>
+    <div class="meta"><div class="name">${esc(c.name)}</div><div class="series">${esc(c.series || "")}</div></div>`;
+  const img = b.querySelector("img");
+  img.onload = () => img.classList.remove("loading");
+  img.onerror = () => { img.classList.remove("loading"); img.alt = "Image unavailable"; };
+  b.onclick = () => openCard(c);
+  $("grid").appendChild(b);
+}
+
+function openCard(c){
+  $("dbody").innerHTML = `<img style="--c:${COLORS[c.tier]||"var(--line)"}" src="${esc(IMG(c.id,700))}" alt="${esc(c.name)}">
+    <div><h2>${esc(c.name)}</h2>
+      <p class="kv">Series: <b>${esc(c.series || "Unknown")}</b></p>
+      <p class="kv">Tier: <b>${esc(c.tier)}</b></p>
+      <p class="kv">Card ID: <b>${esc(c.id)}</b></p>
+      <div class="actions">
+        <a class="btn" href="${esc(ORIG(c.id))}" target="_blank" rel="noopener">Open original image</a>
+        <button class="btn" id="cp">Copy card ID</button>
+      </div></div>`;
+  $("cp").onclick = e => { navigator.clipboard?.writeText(c.id); e.target.textContent = "Copied"; };
+  $("dlg").showModal();
+}
+$("dx").onclick = () => $("dlg").close();
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+
+// load more: button + auto-load when scrolled near the end
+$("more").onclick = load;
+new IntersectionObserver(es => { if (es[0].isIntersecting && !$("more").hidden) load(); }, { rootMargin: "400px" }).observe($("more"));
+
+// settings
+$("gear").onclick = () => { $("base").value = api; $("sdlg").showModal(); };
+$("sform").addEventListener("submit", e => {
+  if (e.submitter?.value === "save") {
+    api = $("base").value.trim() || DEFAULT_API;
+    try { localStorage.setItem("cardsApi", api); } catch(_){}
+    reset();
+  }
+});
+
+reset();
+</script>
+</body>
+</html>
