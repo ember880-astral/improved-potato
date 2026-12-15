@@ -49,7 +49,7 @@ app.get("/api/shoob-cards", async (req, res) => {
   }
 });
 
-app.get("/healthz", (_req, res) => res.send("ok"));
+app.get("/health", (_req, res) => res.send("ok"));
 app.use(express.static(path.join(__dirname, "public")));
 
 const port = process.env.PORT || 3000;
